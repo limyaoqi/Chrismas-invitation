@@ -1,0 +1,307 @@
+/* ════════════════════════════════════════════════════════════
+   邀请内容 —— 只需要改这里
+   群发用：直接把网址丢进 group 就可以，不需要每人一条链接
+   （可选）想给某人专属链接：网址后加 ?to=名字
+   ════════════════════════════════════════════════════════════ */
+const INVITE = {
+  host: "The Host",                       // 主办人 / 公司名
+  titleScript: "Christmas",               // 花体大标题
+  titleCaps: "Soirée 2026",               // 标题下方的大写小字
+  titleZh: "圣诞聚会 · 诚邀莅临",
+  lede: "这一年，谢谢有你。\n灯火与乐声之间，\n美酒、美食与惊喜都已备好，\n只差你的到来。",
+
+  start: "2026-12-23T15:00:00+08:00",     // 开始时间（含时区）
+  end: "2026-12-23T19:00:00+08:00",       // 结束时间
+  dateEn: "23 December 2026",
+  dateZh: "星期三",
+  timeEn: "3:00 PM",
+  timeZh: "2:30 PM 开始入场",
+
+  venue: "Icon City",
+  address: "T3-26-02",
+  mapUrl: "https://www.google.com/maps/search/?api=1&query=Icon+City+Petaling+Jaya",
+
+  rsvpBy: "请于 12 月 18 日前回复",
+  whatsapp: "",                           // 留空 = 宾客按下后自己选 group 发送（目前的做法）
+                                          // 填号码 = 改成私讯给主办人，含国码不含 + ，例如 "60123456789"
+  defaultGuest: "Friends",                // 群发时显示 Dear Friends,
+  sound: true,                            // 拆开时的铃音
+};
+
+/* ───────────── 工具 ───────────── */
+const $ = (id) => document.getElementById(id);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const params = new URLSearchParams(location.search);
+const guest = (params.get("to") || params.get("name") || "").trim().slice(0, 40);
+
+/* ───────────── 填充内容 ───────────── */
+$("stageGuest").textContent = guest ? `To ${guest}` : "For You";
+$("guest").textContent = guest || INVITE.defaultGuest;
+$("titleScript").textContent = INVITE.titleScript;
+$("titleCaps").textContent = INVITE.titleCaps;
+$("titleZh").textContent = INVITE.titleZh;
+$("lede").textContent = INVITE.lede;
+$("dDate").textContent = INVITE.dateEn;
+$("dDateZh").textContent = INVITE.dateZh;
+$("dTime").textContent = INVITE.timeEn;
+$("dTimeZh").textContent = INVITE.timeZh;
+$("dVenue").textContent = INVITE.venue;
+$("dAddress").textContent = INVITE.address;
+$("host").textContent = INVITE.host;
+$("rsvpNote").textContent = INVITE.rsvpBy;
+$("mapBtn").href = INVITE.mapUrl;
+
+
+const eventTitle = `${INVITE.titleScript} ${INVITE.titleCaps}`;
+
+/* ───────────── 出席确认（不需要 server：整理成一条 WhatsApp 讯息发给主办人） ───────────── */
+const form = $("rsvpForm");
+const nameInput = $("rName");
+nameInput.value = guest || localStorage.getItem("rsvp-name") || "";
+
+let pax = 1;
+$("paxMinus").addEventListener("click", () => setPax(pax - 1));
+$("paxPlus").addEventListener("click", () => setPax(pax + 1));
+function setPax(n) {
+  pax = Math.max(1, Math.min(10, n));
+  $("paxVal").textContent = pax;
+}
+
+form.addEventListener("change", () => {
+  const going = form.elements.going.value === "yes";
+  form.classList.toggle("is-decline", !going);
+  $("rsvpBtn").querySelector("span").textContent = going ? "确认出席" : "送出回复";
+});
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = nameInput.value.trim();
+  if (!name) { nameInput.focus(); form.classList.add("is-invalid"); return; }
+  form.classList.remove("is-invalid");
+  localStorage.setItem("rsvp-name", name);
+
+  const going = form.elements.going.value === "yes";
+  const note = $("rNote").value.trim();
+  const lines = going
+    ? [`🎄 RSVP · ${eventTitle}`, `${INVITE.dateEn} · ${INVITE.venue} ${INVITE.address}`, "", `✅ 会出席`, `名字：${name}`, `人数：${pax} 位`]
+    : [`🎄 RSVP · ${eventTitle}`, "", `🙏 这次没办法出席`, `名字：${name}`];
+  if (note) lines.push(`留言：${note}`);
+
+  window.open(`https://wa.me/${INVITE.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener");
+  $("rsvpDone").textContent = going
+    ? `谢谢 ${name}！在 WhatsApp 选我们的 group 发送就完成了 ✨`
+    : `收到，${name}，我们会想念你的 ♡ 在 WhatsApp 选 group 发送即可`;
+});
+
+/* ───────────── 加入日历 (.ics) ───────────── */
+$("calBtn").addEventListener("click", () => {
+  const fmt = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const esc = (s) => String(s).replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
+  const ics = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Christmas Invitation//ZH", "BEGIN:VEVENT",
+    `UID:${fmt(INVITE.start)}-xmas-invite`,
+    `DTSTAMP:${fmt(new Date().toISOString())}`,
+    `DTSTART:${fmt(INVITE.start)}`, `DTEND:${fmt(INVITE.end)}`,
+    `SUMMARY:${esc(eventTitle)}`,
+    `LOCATION:${esc(INVITE.venue + " " + INVITE.address)}`,
+    "END:VEVENT", "END:VCALENDAR",
+  ].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+  a.download = "christmas-invitation.ics";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+/* ───────────── 倒计时 ───────────── */
+const target = new Date(INVITE.start).getTime();
+const pad = (n) => String(n).padStart(2, "0");
+function tick() {
+  let d = target - Date.now();
+  if (d <= 0) {
+    $("countLabel").textContent = "The Night Is Here · 就在今夜";
+    $("countRow").innerHTML = '<p class="count__done">See you tonight</p>';
+    clearInterval(timer);
+    return;
+  }
+  const s = Math.floor(d / 1000);
+  $("cD").textContent = pad(Math.floor(s / 86400));
+  $("cH").textContent = pad(Math.floor(s / 3600) % 24);
+  $("cM").textContent = pad(Math.floor(s / 60) % 60);
+  $("cS").textContent = pad(s % 60);
+}
+const timer = setInterval(tick, 1000);
+tick();
+
+/* ───────────── 雪花 + 金箔粒子 ───────────── */
+const cv = $("fx");
+const ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+const flakes = [];
+const sparks = [];
+const GOLDS = ["#f7e6b4", "#d8b56a", "#b89045", "#fff8e6", "#e9cf8f"];
+
+function resize() {
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const want = reduced ? 0 : Math.round(Math.min(130, (W * H) / 9000));
+  while (flakes.length < want) flakes.push(newFlake(true));
+  flakes.length = want;
+}
+function newFlake(anywhere) {
+  const depth = Math.random();
+  return {
+    x: Math.random() * W,
+    y: anywhere ? Math.random() * H : -8,
+    r: 0.6 + depth * 2.1,
+    vy: 0.18 + depth * 0.75,
+    sway: Math.random() * Math.PI * 2,
+    a: 0.18 + depth * 0.55,
+  };
+}
+function burst(x, y, n, power, spread) {
+  if (reduced) return;
+  for (let i = 0; i < n; i++) {
+    const ang = -Math.PI / 2 + (Math.random() - 0.5) * spread;
+    const v = power * (0.35 + Math.random() * 0.9);
+    sparks.push({
+      x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v,
+      w: 2 + Math.random() * 5, h: 1.5 + Math.random() * 3.5,
+      rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4,
+      life: 1, decay: 0.004 + Math.random() * 0.007,
+      c: GOLDS[(Math.random() * GOLDS.length) | 0], round: Math.random() < 0.35,
+    });
+  }
+}
+function rain(n) {
+  if (reduced) return;
+  for (let i = 0; i < n; i++) {
+    sparks.push({
+      x: Math.random() * W, y: -20 - Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 1.2, vy: 1 + Math.random() * 2.5,
+      w: 2 + Math.random() * 5, h: 1.5 + Math.random() * 3.5,
+      rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3,
+      life: 1, decay: 0.003 + Math.random() * 0.004,
+      c: GOLDS[(Math.random() * GOLDS.length) | 0], round: Math.random() < 0.3,
+    });
+  }
+}
+function frame() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#fff";
+  for (const f of flakes) {
+    f.sway += 0.008;
+    f.y += f.vy; f.x += Math.sin(f.sway) * 0.35;
+    if (f.y > H + 8) Object.assign(f, newFlake(false));
+    ctx.globalAlpha = f.a;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.11;
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= p.decay;
+    if (p.life <= 0 || p.y > H + 30) { sparks.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.min(1, p.life * 1.6);
+    ctx.fillStyle = p.c;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.h * 0.7, 0, 6.283); ctx.fill(); }
+    else ctx.fillRect(-p.w / 2, (-p.h / 2) * Math.cos(p.rot * 2), p.w, p.h * Math.cos(p.rot * 2));
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+addEventListener("resize", resize);
+resize();
+requestAnimationFrame(frame);
+
+/* ───────────── 铃音 ───────────── */
+function chime() {
+  if (!INVITE.sound) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC();
+    const out = ac.createGain(); out.gain.value = 0.16; out.connect(ac.destination);
+    const notes = [1046.5, 1318.5, 1568, 2093, 2637, 3136];
+    notes.forEach((f, i) => {
+      const t = ac.currentTime + 0.2 + i * 0.085;
+      for (const [mult, vol] of [[1, 1], [2.76, 0.25]]) {     // 基音 + 铃铛泛音
+        const o = ac.createOscillator(); const g = ac.createGain();
+        o.type = "sine"; o.frequency.value = f * mult;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 2);
+      }
+    });
+    setTimeout(() => ac.close(), 4500);
+  } catch (_) { /* 无声也不影响体验 */ }
+}
+
+/* ───────────── 拆信封 ───────────── */
+const stage = $("stage"), invite = $("invite"), opener = $("openBtn");
+let opened = false;
+const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? Math.min(ms, 60) : ms));
+
+async function openGift() {
+  if (opened) return;
+  opened = true;
+  chime();
+
+  opener.blur();
+  const body = document.body;
+
+  // 信纸飞到画面中央时的放大倍数：手机上不超过屏幕宽度
+  const letterEl = document.querySelector(".letter");
+  const zoom = Math.min(1.55, (innerWidth * 0.9) / letterEl.offsetWidth, (innerHeight * 0.62) / letterEl.offsetHeight);
+  opener.style.setProperty("--zoom", zoom.toFixed(3));
+
+  // ① 火漆裂开 + 封盖掀起
+  const seal = document.querySelector(".seal").getBoundingClientRect();
+  body.classList.add("is-open");
+  burst(seal.left + seal.width / 2, seal.top + seal.height / 2, 46, 8, 5.5);
+  await wait(1150);
+
+  // ② 信纸整张抽出
+  body.classList.add("is-pull");
+  await wait(1200);
+
+  // ③ 信纸飞向你，信封往下掉
+  body.classList.add("is-fly");
+  const lr = letterEl.getBoundingClientRect();
+  burst(lr.left + lr.width / 2, lr.top + lr.height * 0.4, 60, 9, 2.6);
+  await wait(1350);
+
+  // ④ 淡入正式邀请函
+  body.classList.add("is-out");
+  await wait(520);
+
+  stage.remove();
+  invite.hidden = false;
+  body.classList.remove("is-sealed", "is-open", "is-pull", "is-fly", "is-out");
+  document.body.classList.add("is-opened");
+  scrollTo(0, 0);
+  rain(80);
+  reveal();
+}
+opener.addEventListener("click", openGift);
+opener.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openGift(); }
+});
+
+/* ───────────── 内容逐项浮现 ───────────── */
+function reveal() {
+  const io = new IntersectionObserver((entries) => {
+    let i = 0;
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      e.target.style.transitionDelay = `${0.35 + i++ * 0.14}s`;
+      e.target.classList.add("in");
+      io.unobserve(e.target);
+    }
+  }, { threshold: 0.15 });
+  document.querySelectorAll("[data-r]").forEach((el) => io.observe(el));
+}
+
+$("replay").addEventListener("click", () => location.reload());

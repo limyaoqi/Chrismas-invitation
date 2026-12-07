@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>A Christmas Invitation · 圣诞邀请</title>
+  <meta name="description" content="有一封圣诞来信正在等你拆开 · 23 Dec · Icon City">
+  <meta name="theme-color" content="#08110d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="✉️ 你有一封圣诞来信">
+  <meta property="og:description" content="Christmas Soirée · 23 Dec 2026 · Icon City — 轻触火漆，拆开邀请">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308110d'/%3E%3Cpath d='M32 10l5.2 15.4L53 26l-12.6 9.6L45 51 32 41.6 19 51l4.6-15.4L11 26l15.8-.6z' fill='%23d8b56a'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+SC:wght@400;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="is-sealed">
+
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- ① 信封：收到来信 -->
+  <section class="stage" id="stage">
+    <p class="stage__eyebrow">A Christmas Invitation</p>
+    <h1 class="stage__to">你有一封圣诞来信</h1>
+
+    <div class="scene" id="openBtn" role="button" tabindex="0" aria-label="拆开信封，查看圣诞邀请">
+      <div class="env">
+        <div class="env__back"></div>
+        <div class="letter">
+          <div class="letter__in">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2c1.6 12.6 7.4 18.4 20 22-12.6 3.6-18.4 9.4-20 22-1.6-12.6-7.4-18.4-20-22 12.6-3.6 18.4-9.4 20-22z"/></svg>
+            <span class="letter__eyebrow">You're Invited</span>
+            <span class="letter__script">Christmas</span>
+            <span class="letter__zh">圣 诞 邀 请</span>
+          </div>
+        </div>
+        <div class="env__front"><p class="env__to" id="stageGuest"></p></div>
+        <div class="flap__shadow"><i></i></div>
+        <div class="flap"><i class="flap__out"></i><i class="flap__in"></i></div>
+        <div class="seal"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2c1.6 12.6 7.4 18.4 20 22-12.6 3.6-18.4 9.4-20 22-1.6-12.6-7.4-18.4-20-22 12.6-3.6 18.4-9.4 20-22z"/></svg></div>
+      </div>
+      <div class="shadow"></div>
+    </div>
+
+    <p class="stage__hint"><span>轻触火漆</span><i></i><span>抽出你的圣诞邀请</span></p>
+  </section>
+
+  <!-- ② 邀请函：拆开之后 -->
+  <main class="invite" id="invite" hidden>
+    <article class="card">
+      <header class="hero">
+        <svg class="star" data-r viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2c1.6 12.6 7.4 18.4 20 22-12.6 3.6-18.4 9.400-20 22-1.600-12.600-7.400-18.400-20-22 12.600-3.600 18.400-9.400 20-22z"/></svg>
+        <p class="eyebrow" data-r>You Are Cordially Invited</p>
+        <p class="dear" data-r>Dear <span id="guest">Friend</span>,</p>
+        <h2 class="title" data-r>
+          <span class="title__script" id="titleScript">Christmas</span>
+          <span class="title__caps" id="titleCaps">Soirée 2026</span>
+        </h2>
+        <p class="title-zh" data-r id="titleZh">圣诞晚宴 · 诚邀莅临</p>
+        <div class="rule" data-r><i></i><b>✦</b><i></i></div>
+        <p class="lede" data-r id="lede"></p>
+      </header>
+
+      <section class="details" aria-label="活动详情">
+        <div class="detail" data-r>
+          <span class="label">Date · 日期</span>
+          <strong id="dDate"></strong>
+          <small id="dDateZh"></small>
+        </div>
+        <div class="detail" data-r>
+          <span class="label">Time · 时间</span>
+          <strong id="dTime"></strong>
+          <small id="dTimeZh"></small>
+        </div>
+        <div class="detail" data-r>
+          <span class="label">Venue · 地点</span>
+          <strong id="dVenue"></strong>
+          <small id="dAddress"></small>
+        </div>
+      </section>
+
+      <section class="count" data-r aria-label="倒计时">
+        <p class="label" id="countLabel">Counting Down · 倒计时</p>
+        <div class="count__row" id="countRow">
+          <div><b id="cD">00</b><span>Days</span></div>
+          <div><b id="cH">00</b><span>Hours</span></div>
+          <div><b id="cM">00</b><span>Minutes</span></div>
+          <div><b id="cS">00</b><span>Seconds</span></div>
+        </div>
+      </section>
+
+      <section class="rsvp" data-r>
+        <p class="label">RSVP · 出席确认</p>
+        <p class="rsvp__note" id="rsvpNote"></p>
+
+        <form class="rsvp__form" id="rsvpForm" novalidate>
+          <div class="seg" role="radiogroup" aria-label="是否出席">
+            <label><input type="radio" name="going" value="yes" checked><span>欣然出席</span></label>
+            <label><input type="radio" name="going" value="no"><span>遗憾缺席</span></label>
+          </div>
+
+          <label class="field">
+            <span>你的名字</span>
+            <input id="rName" name="name" type="text" autocomplete="name" maxlength="40" placeholder="Your name" required>
+          </label>
+
+          <div class="field field--pax">
+            <span>出席人数</span>
+            <div class="stepper">
+              <button type="button" id="paxMinus" aria-label="减少人数">−</button>
+              <output id="paxVal" aria-live="polite">1</output>
+              <button type="button" id="paxPlus" aria-label="增加人数">+</button>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>想说的话 <i>(可不填)</i></span>
+            <input id="rNote" name="note" type="text" maxlength="120" placeholder="饮食禁忌、祝福…">
+          </label>
+
+          <button class="btn btn--gold" id="rsvpBtn" type="submit"><span>确认出席</span> <em>via WhatsApp</em></button>
+          <p class="rsvp__done" id="rsvpDone" aria-live="polite"></p>
+        </form>
+
+        <div class="rsvp__row">
+          <button class="btn" id="calBtn" type="button">加入日历</button>
+          <a class="btn" id="mapBtn" target="_blank" rel="noopener">查看地图</a>
+        </div>
+      </section>
+
+      <footer class="sign" data-r>
+        <p class="sign__script">Merry Christmas</p>
+        <p class="sign__host">With love · <span id="host"></span></p>
+        <button class="replay" id="replay" type="button">再拆一次礼物</button>
+      </footer>
+    </article>
+  </main>
+
+  <script src="main.js"></script>
+</body>
+</html>
