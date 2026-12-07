@@ -22,8 +22,8 @@ const INVITE = {
   mapUrl: "https://www.google.com/maps/search/?api=1&query=Icon+City+Petaling+Jaya",
 
   rsvpBy: "请于 12 月 18 日前回复",
-  whatsapp: "",                           // 留空 = 宾客按下后自己选 group 发送（目前的做法）
-                                          // 填号码 = 改成私讯给主办人，含国码不含 + ，例如 "60123456789"
+  rsvpEndpoint: "api/rsvp.php",           // 出席回复存进 MySQL，统计看 /admin.php
+  whatsapp: "",                           // 「在 group 说一声」/ 备用回复用；留空 = 宾客自己选 group
   defaultGuest: "Friends",                // 群发时显示 Dear Friends,
   sound: true,                            // 拆开时的铃音
   music: true,                            // 拆开后自动播放圣诞背景音乐（右上角可关）
@@ -73,10 +73,25 @@ function setPax(n) {
 form.addEventListener("change", () => {
   const going = form.elements.going.value === "yes";
   form.classList.toggle("is-decline", !going);
-  $("rsvpBtn").querySelector("span").textContent = going ? "确认出席" : "送出回复";
+  if (!form.classList.contains("is-sent")) $("rsvpBtn").querySelector("span").textContent = going ? "确认出席" : "送出回复";
 });
 
-form.addEventListener("submit", (e) => {
+// 每部手机一个随机编号：同一个人改主意再提交，会覆盖之前的回复，不会重复计算
+let token = localStorage.getItem("rsvp-token");
+if (!/^[a-f0-9]{32}$/.test(token || "")) {
+  token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  localStorage.setItem("rsvp-token", token);
+}
+if (localStorage.getItem("rsvp-sent")) {
+  $("rsvpDone").textContent = "你已经回复过了，修改后再按一次就会更新 ✨";
+}
+
+const ERRORS = {
+  name_required: "请填写你的名字",
+  too_many: "提交太频繁了，请稍后再试",
+};
+
+form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = nameInput.value.trim();
   if (!name) { nameInput.focus(); form.classList.add("is-invalid"); return; }
@@ -85,15 +100,49 @@ form.addEventListener("submit", (e) => {
 
   const going = form.elements.going.value === "yes";
   const note = $("rNote").value.trim();
-  const lines = going
-    ? [`🎄 RSVP · ${eventTitle}`, `${INVITE.dateEn} ${INVITE.timeEn} · ${place}`, "", `✅ 会出席`, `名字：${name}`, `人数：${pax} 位`]
-    : [`🎄 RSVP · ${eventTitle}`, "", `🙏 这次没办法出席`, `名字：${name}`];
-  if (note) lines.push(`留言：${note}`);
+  const done = $("rsvpDone");
+  done.classList.remove("is-error");
+  done.textContent = "正在送出…";
+  form.classList.add("is-sending");
 
-  window.open(`https://wa.me/${INVITE.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener");
-  $("rsvpDone").textContent = going
-    ? `谢谢 ${name}！在 WhatsApp 选我们的 group 发送就完成了 ✨`
-    : `收到，${name}，我们会想念你的 ♡ 在 WhatsApp 选 group 发送即可`;
+  // WhatsApp 讯息：送出成功后可以顺便在 group 说一声；服务器连不上时作为备用
+  const lines = going
+    ? [`🎄 ${eventTitle}`, `${INVITE.dateEn} ${INVITE.timeEn} · ${place}`, "", `✅ ${name} 会出席（${pax} 位）`]
+    : [`🎄 ${eventTitle}`, "", `🙏 ${name} 这次没办法出席`];
+  if (note) lines.push(`💬 ${note}`);
+  const share = $("rsvpShare");
+  share.href = `https://wa.me/${INVITE.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
+
+  try {
+    const res = await fetch(INVITE.rsvpEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, name, attending: going, pax, note, website: $("rWebsite").value }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw Object.assign(new Error(data.error || res.status), { code: data.error });
+
+    localStorage.setItem("rsvp-sent", "1");
+    form.classList.add("is-sent");
+    $("rsvpBtn").querySelector("span").textContent = "已送出 · 再按可更新";
+    done.textContent = going
+      ? (data.updated ? `已更新！${name}，${INVITE.dateEn.split(" ").slice(0, 2).join(" ")} 见 ✨` : `谢谢 ${name}！我们 ${INVITE.dateEn.split(" ").slice(0, 2).join(" ")} 见 ✨`)
+      : `收到，${name}，我们会想念你的 ♡`;
+    share.textContent = "也在 WhatsApp group 说一声 →";
+    share.hidden = false;
+  } catch (err) {
+    done.classList.add("is-error");
+    if (ERRORS[err.code]) {
+      done.textContent = ERRORS[err.code];
+      share.hidden = true;
+    } else {
+      done.textContent = "暂时送不出去，可以改用 WhatsApp 回复：";
+      share.textContent = "用 WhatsApp 回复 →";
+      share.hidden = false;
+    }
+  } finally {
+    form.classList.remove("is-sending");
+  }
 });
 
 /* ───────────── 加入日历 (.ics) ───────────── */

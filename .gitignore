@@ -2,3 +2,7 @@
 node_modules/
 .vercel/
 .DS_Store
+
+# 含数据库密码，不要进 git
+config.php
+*.sqlite

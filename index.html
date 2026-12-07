@@ -125,8 +125,12 @@
             <input id="rNote" name="note" type="text" maxlength="120" placeholder="饮食禁忌、祝福…">
           </label>
 
-          <button class="btn btn--gold" id="rsvpBtn" type="submit"><span>确认出席</span> <em>via WhatsApp</em></button>
+          <!-- 蜜罐：真人看不到，机器人才会填 -->
+          <input class="hp" type="text" name="website" id="rWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+          <button class="btn btn--gold" id="rsvpBtn" type="submit"><span>确认出席</span> <em>RSVP</em></button>
           <p class="rsvp__done" id="rsvpDone" aria-live="polite"></p>
+          <a class="rsvp__share" id="rsvpShare" target="_blank" rel="noopener" hidden>也在 WhatsApp group 说一声 →</a>
         </form>
 
         <div class="rsvp__row">

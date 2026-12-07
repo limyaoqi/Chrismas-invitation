@@ -1,0 +1,25 @@
+# 不显示资料夹清单
+Options -Indexes
+
+# 挡住设定档、程式库和本地测试数据库
+<FilesMatch "^(config\.php|config\.sample\.php|schema\.sql|.*\.sqlite)$">
+    Require all denied
+</FilesMatch>
+RedirectMatch 404 ^/(lib|\.git)(/|$)
+
+# 静态资源缓存（改了文件后用户刷新会拿到新版）
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "public, max-age=300"
+    </FilesMatch>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# 强制 HTTPS（cPanel 装好 SSL 后生效）
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
