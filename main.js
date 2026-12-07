@@ -15,10 +15,10 @@ const INVITE = {
   dateEn: "23 December 2026",
   dateZh: "星期三",
   timeEn: "3:00 PM",
-  timeZh: "2:30 PM 开始入场",
+  timeZh: "",                             // 时间下方的小字，留空不显示
 
   venue: "Icon City",
-  address: "T3-26-02",
+  address: "",                            // 地点下方的小字，留空不显示
   mapUrl: "https://www.google.com/maps/search/?api=1&query=Icon+City+Petaling+Jaya",
 
   rsvpBy: "请于 12 月 18 日前回复",
@@ -26,6 +26,7 @@ const INVITE = {
                                           // 填号码 = 改成私讯给主办人，含国码不含 + ，例如 "60123456789"
   defaultGuest: "Friends",                // 群发时显示 Dear Friends,
   sound: true,                            // 拆开时的铃音
+  music: true,                            // 拆开后自动播放圣诞背景音乐（右上角可关）
 };
 
 /* ───────────── 工具 ───────────── */
@@ -48,6 +49,8 @@ $("dTimeZh").textContent = INVITE.timeZh;
 $("dVenue").textContent = INVITE.venue;
 $("dAddress").textContent = INVITE.address;
 $("host").textContent = INVITE.host;
+document.querySelectorAll(".detail small").forEach((el) => { el.hidden = !el.textContent.trim(); });
+const place = `${INVITE.venue} ${INVITE.address}`.trim();
 $("rsvpNote").textContent = INVITE.rsvpBy;
 $("mapBtn").href = INVITE.mapUrl;
 
@@ -83,7 +86,7 @@ form.addEventListener("submit", (e) => {
   const going = form.elements.going.value === "yes";
   const note = $("rNote").value.trim();
   const lines = going
-    ? [`🎄 RSVP · ${eventTitle}`, `${INVITE.dateEn} · ${INVITE.venue} ${INVITE.address}`, "", `✅ 会出席`, `名字：${name}`, `人数：${pax} 位`]
+    ? [`🎄 RSVP · ${eventTitle}`, `${INVITE.dateEn} ${INVITE.timeEn} · ${place}`, "", `✅ 会出席`, `名字：${name}`, `人数：${pax} 位`]
     : [`🎄 RSVP · ${eventTitle}`, "", `🙏 这次没办法出席`, `名字：${name}`];
   if (note) lines.push(`留言：${note}`);
 
@@ -103,7 +106,7 @@ $("calBtn").addEventListener("click", () => {
     `DTSTAMP:${fmt(new Date().toISOString())}`,
     `DTSTART:${fmt(INVITE.start)}`, `DTEND:${fmt(INVITE.end)}`,
     `SUMMARY:${esc(eventTitle)}`,
-    `LOCATION:${esc(INVITE.venue + " " + INVITE.address)}`,
+    `LOCATION:${esc(place)}`,
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n");
   const a = document.createElement("a");
@@ -239,6 +242,96 @@ function chime() {
   } catch (_) { /* 无声也不影响体验 */ }
 }
 
+/* ───────────── 背景音乐：音乐盒版圣诞歌（公版旋律，网页即时合成，不需要音乐档） ─────────────
+   Jingle Bells 副歌 → We Wish You a Merry Christmas，循环播放 */
+const NOTE = (n) => {                      // "E5" → 频率
+  const i = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[n[0]];
+  return 440 * Math.pow(2, (i + (parseInt(n.slice(1), 10) - 4) * 12) / 12);
+};
+const SONGS = [
+  { bpm: 128, // Jingle Bells
+    mel: "E5 1 E5 1 E5 2 | E5 1 E5 1 E5 2 | E5 1 G5 1 C5 1.5 D5 .5 | E5 4 | F5 1 F5 1 F5 1.5 F5 .5 | F5 1 E5 1 E5 1 E5 .5 E5 .5 | E5 1 D5 1 D5 1 E5 1 | D5 2 G5 2 | E5 1 E5 1 E5 2 | E5 1 E5 1 E5 2 | E5 1 G5 1 C5 1.5 D5 .5 | E5 4 | F5 1 F5 1 F5 1.5 F5 .5 | F5 1 E5 1 E5 1 E5 .5 E5 .5 | G5 1 G5 1 F5 1 D5 1 | C5 4",
+    bass: "C3 2 G2 2 | C3 2 G2 2 | C3 2 G2 2 | C3 2 E3 2 | F2 2 C3 2 | C3 2 G2 2 | D3 2 A2 2 | G2 2 B2 2 | C3 2 G2 2 | C3 2 G2 2 | C3 2 G2 2 | C3 2 E3 2 | F2 2 C3 2 | C3 2 G2 2 | G2 2 B2 2 | C3 4" },
+  { bpm: 150, // We Wish You a Merry Christmas（3/4 拍，第一拍弱起）
+    mel: "G4 1 | C5 1 C5 .5 D5 .5 C5 .5 B4 .5 | A4 1 A4 1 A4 1 | D5 1 D5 .5 E5 .5 D5 .5 C5 .5 | B4 1 G4 1 G4 1 | E5 1 E5 .5 F5 .5 E5 .5 D5 .5 | C5 1 A4 1 G4 .5 G4 .5 | A4 1 D5 1 B4 1 | C5 3 | R 1",
+    bass: "R 1 | C3 3 | F2 3 | D3 3 | G2 3 | E3 3 | A2 3 | F2 1.5 G2 1.5 | C3 3 | R 1" },
+];
+const parse = (s) => s.replace(/\|/g, " ").trim().split(/\s+/).reduce((a, x, i, arr) => (i % 2 ? a : a.concat([[arr[i], +arr[i + 1]]])), []);
+
+const music = {
+  ac: null, out: null, on: false, timer: 0, next: 0, song: 0,
+  prepare() {                              // 必须在点击当下调用，iPhone 才允许出声
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    if (!this.ac) {
+      this.ac = new AC();
+      this.out = this.ac.createGain();
+      this.out.gain.value = 0;
+      this.out.connect(this.ac.destination);
+    }
+    this.ac.resume();
+    return true;
+  },
+  start() {
+    if (!this.prepare()) return;
+    this.on = true;
+    this.out.gain.setTargetAtTime(0.11, this.ac.currentTime, 0.6);   // 慢慢淡入
+    if (!this.timer) { this.next = this.ac.currentTime + 0.3; this.queue(); }
+    toggleBtn();
+  },
+  stop() {
+    if (!this.ac) return;
+    this.on = false;
+    this.out.gain.setTargetAtTime(0, this.ac.currentTime, 0.25);
+    clearTimeout(this.timer); this.timer = 0;
+    toggleBtn();
+  },
+  queue() {                                // 一次排好一整首，播完前再排下一首
+    const ac = this.ac, s = SONGS[this.song], beat = 60 / s.bpm;
+    let len = 0;
+    for (const [part, fn] of [[s.mel, "bell"], [s.bass, "low"]]) {
+      let t = this.next;
+      for (const [n, b] of parse(part)) {
+        if (n !== "R") this[fn](NOTE(n), t, b * beat);
+        t += b * beat;
+      }
+      len = Math.max(len, t - this.next);
+    }
+    this.next += len + beat;
+    this.song = (this.song + 1) % SONGS.length;
+    this.timer = setTimeout(() => this.on && this.queue(), (this.next - ac.currentTime - 1) * 1000);
+  },
+  bell(f, t, d) {                          // 音乐盒：基音 + 泛音，敲击后自然衰减
+    for (const [m, v] of [[1, 0.5], [2, 0.16], [3.01, 0.06]]) {
+      const o = this.ac.createOscillator(), g = this.ac.createGain();
+      o.type = "sine"; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(v, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.9, d * 1.6));
+      o.connect(g); g.connect(this.out); o.start(t); o.stop(t + 2);
+    }
+  },
+  low(f, t, d) {
+    const o = this.ac.createOscillator(), g = this.ac.createGain();
+    o.type = "triangle"; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d * 0.95);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d);
+  },
+};
+function toggleBtn() {
+  const b = $("musicBtn");
+  b.classList.toggle("is-on", music.on);
+  b.setAttribute("aria-pressed", music.on);
+  b.setAttribute("aria-label", music.on ? "关闭音乐" : "播放音乐");
+}
+$("musicBtn").addEventListener("click", () => (music.on ? music.stop() : music.start()));
+document.addEventListener("visibilitychange", () => {   // 切到别的 app 时暂停
+  if (!music.ac) return;
+  if (document.hidden) music.ac.suspend(); else if (music.on) music.ac.resume();
+});
+
 /* ───────────── 拆信封 ───────────── */
 const stage = $("stage"), invite = $("invite"), opener = $("openBtn");
 let opened = false;
@@ -248,6 +341,7 @@ async function openGift() {
   if (opened) return;
   opened = true;
   chime();
+  if (INVITE.music && music.prepare()) setTimeout(() => music.start(), reduced ? 0 : 1800);
 
   opener.blur();
   const body = document.body;
