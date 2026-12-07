@@ -6,3 +6,6 @@ node_modules/
 # 含数据库密码，不要进 git
 config.php
 *.sqlite
+
+# 上传 cPanel 用的打包文件
+*.zip
