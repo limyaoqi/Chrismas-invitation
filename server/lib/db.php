@@ -71,9 +71,17 @@ function now(): string
     return date('Y-m-d H:i:s');
 }
 
+/**
+ * 宾客的真实 IP。经过 Cloudflare 代理时 REMOTE_ADDR 是 Cloudflare 的 IP，
+ * 所有人会被当成同一个人而被频率限制挡住，所以优先读 Cloudflare 传来的 CF-Connecting-IP。
+ */
 function client_ip(): string
 {
-    return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+    $ip = (string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '');
+    if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+        $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    }
+    return substr($ip, 0, 45);
 }
 
 function h(?string $s): string

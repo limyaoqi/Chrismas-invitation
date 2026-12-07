@@ -1,6 +1,6 @@
 <?php
 /*
- * 把 server/ 里的文件上传到 cPanel 子域名的文件夹（例如 public_html/xmas-api）。
+ * 把 server/ 里的文件上传到 cPanel 子域名的文件夹（public_html/chrismas）。
  * 复制这个文件为 config.php，填上 cPanel 的 MySQL 资料。
  * config.php 不会进 git（已在 .gitignore），也被 .htaccess 挡住不能从网址打开。
  *
