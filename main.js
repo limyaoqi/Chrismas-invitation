@@ -22,7 +22,8 @@ const INVITE = {
   mapUrl: "https://www.google.com/maps/search/?api=1&query=Icon+City+Petaling+Jaya",
 
   rsvpBy: "请于 12 月 18 日前回复",
-  rsvpEndpoint: "api/rsvp.php",           // 出席回复存进 MySQL，统计看 /admin.php
+  // 后端在 cPanel：出席回复存进 MySQL，统计看 https://xmas-api.demo.com.my/admin.php
+  rsvpEndpoint: "https://xmas-api.demo.com.my/api/rsvp.php",   // ← cPanel 子域名开好后确认这里
   whatsapp: "",                           // 「在 group 说一声」/ 备用回复用；留空 = 宾客自己选 group
   defaultGuest: "Friends",                // 群发时显示 Dear Friends,
   sound: true,                            // 拆开时的铃音

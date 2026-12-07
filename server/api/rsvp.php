@@ -11,6 +11,34 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
+/* ── CORS：前端在 Vercel、后端在 cPanel，只允许 config.php 里列出的网址来提交 ── */
+$origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
+$allowed = false;
+foreach ((array)(app_config()['allowed_origins'] ?? []) as $pattern) {
+    // 支持 https://*.vercel.app 这种写法（* 只匹配一段子域名）
+    $re = '#^' . str_replace('\*', '[a-z0-9-]+', preg_quote(rtrim((string)$pattern, '/'), '#')) . '$#i';
+    if ($origin !== '' && preg_match($re, $origin)) {
+        $allowed = true;
+        break;
+    }
+}
+header('Vary: Origin');
+if ($allowed) {
+    header('Access-Control-Allow-Origin: ' . $origin);
+    header('Access-Control-Allow-Methods: POST, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type');
+    header('Access-Control-Max-Age: 86400');
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {   // 浏览器的预检请求
+    http_response_code($allowed ? 204 : 403);
+    exit;
+}
+if ($origin !== '' && !$allowed) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'error' => 'origin_not_allowed']);
+    exit;
+}
+
 function reply(int $code, array $body): void
 {
     http_response_code($code);

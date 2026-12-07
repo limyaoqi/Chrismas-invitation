@@ -1,0 +1,3 @@
+# 后端（PHP + MySQL）放在 cPanel，不要部署到 Vercel
+server/
+.claude/
