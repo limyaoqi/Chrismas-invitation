@@ -415,8 +415,6 @@ body.is-sealed { overflow: hidden; }
 
 .sign { margin-top: 60px; }
 .sign__script { font-size: clamp(40px, 11vw, 56px); padding: .1em .2em; }
-.sign__host { margin-top: 6px; font-family: var(--serif); font-style: italic; font-size: 17px; color: #d9d6c6; }
-.sign__host span { font-family: var(--zh); font-style: normal; }
 .replay { margin-top: 30px; background: none; border: 0; cursor: pointer; font: 12px var(--zh); letter-spacing: .3em; color: var(--muted); border-bottom: 1px solid rgba(169, 179, 166, .4); padding: 0 0 5px .3em; }
 .replay:hover { color: var(--gold-hi); border-color: var(--gold); }
 

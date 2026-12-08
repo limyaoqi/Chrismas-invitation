@@ -4,7 +4,6 @@
    （可选）想给某人专属链接：网址后加 ?to=名字
    ════════════════════════════════════════════════════════════ */
 const INVITE = {
-  host: "The Host",                       // 主办人 / 公司名
   titleScript: "Christmas",               // 花体大标题
   titleCaps: "Soirée 2026",               // 标题下方的大写小字
   titleZh: "圣诞聚会 · 诚邀莅临",
@@ -49,7 +48,6 @@ $("dTime").textContent = INVITE.timeEn;
 $("dTimeZh").textContent = INVITE.timeZh;
 $("dVenue").textContent = INVITE.venue;
 $("dAddress").textContent = INVITE.address;
-$("host").textContent = INVITE.host;
 document.querySelectorAll(".detail small").forEach((el) => { el.hidden = !el.textContent.trim(); });
 const place = `${INVITE.venue} ${INVITE.address}`.trim();
 $("rsvpNote").textContent = INVITE.rsvpBy;
@@ -376,7 +374,29 @@ function toggleBtn() {
   b.setAttribute("aria-pressed", music.on);
   b.setAttribute("aria-label", music.on ? "关闭音乐" : "播放音乐");
 }
-$("musicBtn").addEventListener("click", () => (music.on ? music.stop() : music.start()));
+let musicMuted = false;                    // 用户自己按掉了，就不再自动播
+$("musicBtn").addEventListener("click", () => {
+  if (music.on) { musicMuted = true; music.stop(); } else { musicMuted = false; music.start(); }
+});
+
+/* 一进网页就放音乐：
+   浏览器允许的话（电脑上常见）直接开始；
+   不允许的话（手机都会挡），在第一次碰到画面任何地方时开始。 */
+const GESTURES = ["pointerdown", "touchend", "click", "keydown"];
+function autoMusic(e) {
+  if (!INVITE.music || musicMuted || music.on) return unbindAuto();
+  if (e && $("musicBtn").contains(e.target)) return;      // 按音乐键交给按钮自己
+  if (e && opener.contains(e.target) && !opened) return;   // 点火漆的话交给拆信封动画处理
+  if (!music.prepare()) return unbindAuto();
+  if (e) { music.start(); unbindAuto(); return; }
+  // 没有手势：看浏览器是否放行
+  setTimeout(() => { if (music.ac.state === "running" && !music.on && !musicMuted) { music.start(); unbindAuto(); } }, 200);
+}
+function unbindAuto() { GESTURES.forEach((t) => document.removeEventListener(t, autoMusic, true)); }
+if (INVITE.music) {
+  GESTURES.forEach((t) => document.addEventListener(t, autoMusic, true));
+  autoMusic();
+}
 document.addEventListener("visibilitychange", () => {   // 切到别的 app 时暂停
   if (!music.ac) return;
   if (document.hidden) music.ac.suspend(); else if (music.on) music.ac.resume();
@@ -391,7 +411,10 @@ async function openGift() {
   if (opened) return;
   opened = true;
   chime();
-  if (INVITE.music && music.prepare()) setTimeout(() => music.start(), reduced ? 0 : 1800);
+  if (INVITE.music && !music.on && !musicMuted && music.prepare()) {
+    unbindAuto();
+    setTimeout(() => { if (!musicMuted) music.start(); }, reduced ? 0 : 1800);
+  }
 
   opener.blur();
   const body = document.body;
