@@ -311,6 +311,8 @@ const music = {
   prepare() {                              // 必须在点击当下调用，iPhone 才允许出声
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
+    // iPhone 静音键打开时，网页声音默认也被静音；声明成"播放音乐"就不受影响（iOS 17+）
+    if (navigator.audioSession) try { navigator.audioSession.type = "playback"; } catch (_) {}
     if (!this.ac) {
       this.ac = new AC();
       this.out = this.ac.createGain();
@@ -387,24 +389,6 @@ $("musicBtn").addEventListener("click", () => {
   if (music.on) { musicMuted = true; music.stop(); } else { musicMuted = false; music.start(); }
 });
 
-/* 一进网页就放音乐：
-   浏览器允许的话（电脑上常见）直接开始；
-   不允许的话（手机都会挡），在第一次碰到画面任何地方时开始。 */
-const GESTURES = ["pointerdown", "touchend", "click", "keydown"];
-function autoMusic(e) {
-  if (!INVITE.music || musicMuted || music.on) return unbindAuto();
-  if (e && $("musicBtn").contains(e.target)) return;      // 按音乐键交给按钮自己
-  if (e && opener.contains(e.target) && !opened) return;   // 点火漆的话交给拆信封动画处理
-  if (!music.prepare()) return unbindAuto();
-  if (e) { music.start(); unbindAuto(); return; }
-  // 没有手势：看浏览器是否放行
-  setTimeout(() => { if (music.ac.state === "running" && !music.on && !musicMuted) { music.start(); unbindAuto(); } }, 200);
-}
-function unbindAuto() { GESTURES.forEach((t) => document.removeEventListener(t, autoMusic, true)); }
-if (INVITE.music) {
-  GESTURES.forEach((t) => document.addEventListener(t, autoMusic, true));
-  autoMusic();
-}
 document.addEventListener("visibilitychange", () => {   // 切到别的 app 时暂停
   if (!music.ac) return;
   if (document.hidden) music.ac.suspend(); else if (music.on) music.ac.resume();
@@ -419,8 +403,7 @@ async function openGift() {
   if (opened) return;
   opened = true;
   chime();
-  if (INVITE.music && !music.on && !musicMuted && music.prepare()) {
-    unbindAuto();
+  if (INVITE.music && !music.on && !musicMuted && music.prepare()) {   // 点火漆 = 开音乐
     setTimeout(() => { if (!musicMuted) music.start(); }, reduced ? 0 : 1800);
   }
 
