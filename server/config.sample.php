@@ -1,20 +1,22 @@
 <?php
 /*
  * 把 server/ 里的文件上传到 cPanel 子域名的文件夹（public_html/chrismas）。
- * 复制这个文件为 config.php，填上 cPanel 的 MySQL 资料。
+ * 复制这个文件为 config.php，改 allowed_origins 和 admin_password 就能用。
  * config.php 不会进 git（已在 .gitignore），也被 .htaccess 挡住不能从网址打开。
  *
- * cPanel 设置：
- *   1. MySQL® Databases → 建一个数据库，例如 cpuser_xmas
- *   2. 同一页建一个用户，设密码
- *   3. 把用户加进数据库，权限勾 ALL PRIVILEGES
- *   表格会在第一次有人提交时自动建立，不需要手动导入。
+ * 默认用 SQLite：回复存进一个文件，不需要在 cPanel 开数据库。
+ * 文件放在 public_html 外面（/home/你的用户名/xmas-data/rsvp.sqlite），网址打不开，第一次提交时自动建立。
+ *
+ * 想改用 MySQL：把下面 SQLite 那行注释掉，打开 MySQL 那三行，
+ * 然后在 cPanel → MySQL® Databases 建数据库和用户（权限 ALL PRIVILEGES）。
  */
 return [
     'db' => [
-        'dsn'  => 'mysql:host=localhost;dbname=cpuser_xmas;charset=utf8mb4',
-        'user' => 'cpuser_xmas',
-        'pass' => 'CHANGE_ME',
+        'dsn'  => 'sqlite:' . dirname(__DIR__, 2) . '/xmas-data/rsvp.sqlite',
+
+        // 'dsn'  => 'mysql:host=localhost;dbname=cpuser_xmas;charset=utf8mb4',
+        // 'user' => 'cpuser_xmas',
+        // 'pass' => 'CHANGE_ME',
     ],
 
     // 允许哪些前端网址提交出席回复（前端在 Vercel）

@@ -23,6 +23,15 @@ function db(): PDO
         return $pdo;
     }
     $c = app_config()['db'];
+    if (str_starts_with($c['dsn'], 'sqlite:')) {
+        $dir = dirname(substr($c['dsn'], 7));
+        if (!is_dir($dir)) {
+            mkdir($dir, 0750, true);
+        }
+        if (!is_file($dir . '/.htaccess')) {
+            file_put_contents($dir . '/.htaccess', "Require all denied\n");
+        }
+    }
     $pdo = new PDO($c['dsn'], $c['user'] ?? null, $c['pass'] ?? null, [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
