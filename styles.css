@@ -58,9 +58,8 @@ body.is-sealed { overflow: hidden; }
   background: rgba(8, 17, 13, .55); border: 1px solid rgba(216, 181, 106, .45);
   color: var(--gold-hi); cursor: pointer;
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  opacity: 0; pointer-events: none; transition: opacity .6s ease, border-color .3s;
+  transition: border-color .3s;
 }
-.is-opened .music, .music.is-on { opacity: 1; pointer-events: auto; }
 .music:hover { border-color: var(--gold); }
 .music:focus-visible { outline: 1px solid var(--gold-hi); outline-offset: 3px; }
 .music svg { width: 18px; height: 18px; fill: currentColor; opacity: .55; }
