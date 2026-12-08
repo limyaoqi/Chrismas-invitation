@@ -307,14 +307,14 @@ const SONGS = [
 const parse = (s) => s.replace(/\|/g, " ").trim().split(/\s+/).reduce((a, x, i, arr) => (i % 2 ? a : a.concat([[arr[i], +arr[i + 1]]])), []);
 
 const music = {
-  ac: null, out: null, on: false, timer: 0, next: 0, song: 0,
+  ac: null, out: null, bus: null, on: false, timer: 0, next: 0, song: 0,
   prepare() {                              // 必须在点击当下调用，iPhone 才允许出声
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     if (!this.ac) {
       this.ac = new AC();
       this.out = this.ac.createGain();
-      this.out.gain.value = 0;
+      this.out.gain.value = 0.11;              // 总音量
       this.out.connect(this.ac.destination);
     }
     this.ac.resume();
@@ -322,16 +322,24 @@ const music = {
   },
   start() {
     if (!this.prepare()) return;
+    if (this.on) return;
     this.on = true;
-    this.out.gain.setTargetAtTime(0.11, this.ac.currentTime, 0.6);   // 慢慢淡入
-    if (!this.timer) { this.next = this.ac.currentTime + 0.3; this.queue(); }
+    // 每次播放用一条新的线路；关掉时整条拔掉，已排好的音符也一起停，不会两首叠在一起
+    this.bus = this.ac.createGain();
+    this.bus.gain.value = 0;
+    this.bus.gain.setTargetAtTime(1, this.ac.currentTime, 0.6);      // 慢慢淡入
+    this.bus.connect(this.out);
+    this.next = this.ac.currentTime + 0.3; this.queue();
     toggleBtn();
   },
   stop() {
     if (!this.ac) return;
+    if (!this.on) return;
     this.on = false;
-    this.out.gain.setTargetAtTime(0, this.ac.currentTime, 0.25);
     clearTimeout(this.timer); this.timer = 0;
+    const bus = this.bus; this.bus = null;
+    bus.gain.setTargetAtTime(0, this.ac.currentTime, 0.12);
+    setTimeout(() => bus.disconnect(), 600);
     toggleBtn();
   },
   queue() {                                // 一次排好一整首，播完前再排下一首
@@ -356,7 +364,7 @@ const music = {
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(v, t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.9, d * 1.6));
-      o.connect(g); g.connect(this.out); o.start(t); o.stop(t + 2);
+      o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + 2);
     }
   },
   low(f, t, d) {
@@ -365,7 +373,7 @@ const music = {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(0.22, t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d * 0.95);
-    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d);
+    o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + d);
   },
 };
 function toggleBtn() {
